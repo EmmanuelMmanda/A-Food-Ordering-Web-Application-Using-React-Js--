@@ -1,12 +1,3 @@
-import React from "react";
+import { createContext } from "react";
 
-const CartContext = React.createContext({
-  items: [],
-  totalAmount: 0,
-  addItemToCart: (item) => {},
-  removeFromCart: (id,price) => {},
-  resetCart: () => {},
-
-});
-
-export default CartContext;
+export default createContext(null);

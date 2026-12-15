@@ -1,42 +1,26 @@
-import React, { useContext } from "react";
-import styles from "./Meal.module.css";
-import MealActions from "./MealActions";
+import { useContext } from "react";
+import { money } from "../../format";
 import CartContext from "../../store/Cart-Context";
+import MealImage from "../UI/MealImage";
+import Icon from "../UI/Icon";
 
-const Meal = (props) => {
-  const ctx = useContext(CartContext);
-
-  const MealAmounthandler = (a) => {
-
-    ctx.addItemToCart({
-      id: props.id,
-      price: props.price,
-      amount: +a,
-      desc: props.desc,
-      img: props.img,
-    });
-  };
-
+export default function Meal({ meal, eager }) {
+  const { items, adjust } = useContext(CartContext);
+  const amount = items.find(item => item.id === meal.id)?.amount || 0;
   return (
-    <div className={styles.Meal} key={props.id}>
-      <div>
-        <div className={styles.mealImage}>
-          <img src={props.img} width="100%" alt={props.desc} />
-        </div>
-        <div className={styles.mealDescription}>
-          <h3>
-            <i className="bx bx-purchase-tag"></i>
-            {props.desc}
-          </h3>
-          <h4 className={styles.price}>
-            <i className="bx bx-money"></i>
-            Tsh {props.price} /=
-          </h4>
+    <article>
+      <MealImage meal={meal} eager={eager} />
+      <h2>{meal.desc}</h2>
+      <div className="line">
+        <strong className="price">{money(meal.price)}</strong>
+        <div role="group" className="stepper" aria-label={meal.desc}>
+          <button disabled={!amount} aria-label={"Remove one " + meal.desc}
+            onClick={() => adjust(meal, -1)}><Icon name="minus" /></button>
+          <output>{amount}</output>
+          <button aria-label={"Add one " + meal.desc}
+            onClick={() => adjust(meal, 1)}><Icon name="plus" /></button>
         </div>
       </div>
-      <MealActions onAddCart={MealAmounthandler} />
-    </div>
+    </article>
   );
-};
-
-export default Meal;
+}
