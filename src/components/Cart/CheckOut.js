@@ -1,68 +1,52 @@
-import styles from "./Cart.module.css";
+import Icon from "../UI/Icon";
 
-const CheckOut = (props) => {
-  const CheckOutSubmitHandler = (event) => {
+const fields = [
+  ["fullname", "Name", "person", "name", 100],
+  ["phone", "Phone number", "message", "tel", 24],
+  ["address", "Address", "pin", "street-address", 250],
+];
+
+export default function CheckOut({ onSubmit, delivery, setDelivery, locked, status, preview }) {
+  function validate(event) {
     event.preventDefault();
-    const FullName = event.target.fullName.value;
-    const Address = event.target.address.value;
-    const Phone = event.target.phone.value;
-
-    props.onCheckOut({
-      fullname: FullName,
-      phone: Phone,
-      address: Address,
-    });
-
-    event.target.fullName.value = "";
-    event.target.address.value = "";
-    event.target.phone.value = "";
-  };
+    const values = {};
+    for (const [name] of fields) {
+      const input = event.currentTarget.elements.namedItem(name);
+      const value = input.value.trim();
+      let error = "";
+      if (!value) error = "Please fill in this field.";
+      else if (name === "phone" && !/^\+?\d{7,15}$/.test(value.replace(/[\s().-]/g, ""))) {
+        error = "Enter a valid phone number.";
+      }
+      input.setCustomValidity(error);
+      if (!input.reportValidity()) return;
+      values[name] = value;
+    }
+    onSubmit(values);
+  }
 
   return (
-    <form className={styles.checkoutModal} onSubmit={CheckOutSubmitHandler}>
-      <h4>
-        Delivery Details{" "}
-        <small style={{ fontSize: ".7rem", color: "red" }}>
-          *All Payments on Delivery
-        </small>
-      </h4>
-      <div className={styles.inputsContainer}>
-        <div className={styles.Input}>
-          <label htmlFor="fullName">FullName</label>
-          <input
-            type="text"
-            name="fullName"
-            placeholder="ie. Emmanuel Mmanda"
-            required
-          />
-        </div>
-        <div className={styles.Input}>
-          <label htmlFor="fullName">Phone Number</label>
-          <input
-            type="text"
-            name="phone"
-            placeholder="ie. +255769642323"
-            required
-          />
-        </div>
-        <div className={styles.Input}>
-          <label htmlFor="fullName">Delivery Address</label>
-          <input
-            type="text"
-            name="address"
-            placeholder="ie. Sinza C 6 Dar es Salaam"
-            required
-          />
-        </div>
-        <br />
-        <button type="submit" style={{ fontSize: ".8rem", color: "#eee" }}>
-          <span>
-            Confirm Order <i className="bx bx-check"></i>
+    <form onSubmit={validate} aria-busy={status === "sending"}>
+      <h2>Delivery details</h2>
+      {fields.map(([name, label, icon, autocomplete, maxLength]) => (
+        <label key={name}>
+          {label}
+          <span className="field">
+            <input name={name} type={name === "phone" ? "tel" : "text"}
+              autoComplete={preview ? "off" : autocomplete} required maxLength={maxLength}
+              value={delivery[name]} disabled={locked}
+              onChange={event => {
+                event.target.setCustomValidity("");
+                setDelivery({ ...delivery, [name]: event.target.value });
+              }} />
+            <Icon name={icon} />
           </span>
-        </button>
-      </div>
+        </label>
+      ))}
+      <p className="terms">{preview ? "Preview only. Use test details." : "Pay on delivery."}</p>
+      <button className="primary" disabled={locked} type="submit">
+        {status === "sending" ? "Sending…" : "Confirm order"} <Icon name="next" />
+      </button>
     </form>
   );
-};
-
-export default CheckOut;
+}

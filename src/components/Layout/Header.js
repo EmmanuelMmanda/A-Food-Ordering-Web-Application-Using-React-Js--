@@ -1,33 +1,26 @@
-import { Fragment } from "react";
-import styles from "./Header.module.css";
-import HeaderCartButton from "./HeaderCartButton";
-import Foodies from "../../Assets/foody-Header.jpg";
+import { useContext } from "react";
+import CartContext from "../../store/Cart-Context";
+import Icon from "../UI/Icon";
 
-const Header = (props) => {
+export default function Header({ cartOpen, onOpen, onClose, heading, preview, locked }) {
+  const { count } = useContext(CartContext);
+  const summary = count + (count === 1 ? " item" : " items");
   return (
-    <Fragment>
-      <div className={styles.HeaderContainer}>
-        <div className={styles.HeaderLogo}>
-          <span>F</span>
-          <span>oo</span>
-          <span>dy</span>
-        </div>
-        <HeaderCartButton ShowCart={props.onShowCart} />
-      </div>
-      <div className={styles.imageFrame}>
-        <div className={styles.image}>
-          <img src={Foodies} alt="fods in Tanzania" />
-        </div>
-        <div className={styles.desc}>
-          <h2>
-            Welcome to Foody , Get Ugali
-            Sangara and the Famous Mlenda Right Away
-          </h2>
-          <p>We Give out Free Delivery Discounts , For 3 Ordered Meals</p>
-        </div>
-      </div>
-    </Fragment>
+    <header>
+      {cartOpen ? (
+        <h1 ref={heading} tabIndex="-1" className="brand">
+          <button aria-label="Back to menu" disabled={locked} onClick={onClose}>
+            <Icon name="back" />
+          </button>
+          Your cart
+        </h1>
+      ) : <span className="brand">Foody</span>}
+      {preview && <small className="preview">Preview</small>}
+      {cartOpen ? <span className="badge">{summary}</span> : (
+        <button className="cart-link" onClick={onOpen} aria-label={"View cart, " + summary}>
+          <span className="badge" aria-live="polite">{summary}</span>
+        </button>
+      )}
+    </header>
   );
-};
-
-export default Header;
+}

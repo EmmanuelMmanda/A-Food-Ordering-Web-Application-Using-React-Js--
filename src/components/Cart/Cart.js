@@ -1,149 +1,85 @@
-import React, { Fragment } from "react";
-import styles from "./Cart.module.css";
-import Modal from "../UI/Modal";
+import { useContext, useEffect, useRef } from "react";
 import CartContext from "../../store/Cart-Context";
-import { useContext, useState } from "react";
 import CheckOut from "./CheckOut";
-import Spinner from "../UI/Spinner";
+import Icon from "../UI/Icon";
+import MealImage from "../UI/MealImage";
+import { money } from "../../format";
 
-const Cart = (props) => {
-  const ctx = useContext(CartContext);
-  const [showContactForm, setshowContactForm] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [errors, setErrors] = useState();
-  const [orderStatus, setorderStatus] = useState("Initialzing Order");
+export default function Cart({ requestDelivery, onClose, delivery, setDelivery, outcome,
+  setOutcome, locked, preview }) {
+  const { items, totalAmount, resetCart, adjust } = useContext(CartContext);
+  const pending = useRef(false);
+  const message = useRef(null);
+  const { status, reference } = outcome;
 
-  let hasItems = ctx.items.length > 0;
-  const totalAmount = ctx.totalAmount;
-  const mealsData = ctx.items;
+  useEffect(() => {
+    if (status !== "sending") message.current?.focus();
+  }, [status]);
 
-  const resetCartitemsHandler = () => {
-    ctx.resetCart();
-  };
-  const removeCartItemHandler = (id, price, amount) => {
-    ctx.removeFromCart(id, price, amount);
-  };
-
-  const AcceptCartHandler = () => {
-    setshowContactForm(true);
-  };
-
-  const CheckOuthandler = async (userData) => {
-    setIsLoading(true);
-    setshowContactForm(false);
-    setTimeout(() => {
-      setorderStatus("Ordering Meals");
-    }, 3000);
-    const orderDetails = {
-      ...userData,
-      mealsData,
-    };
+  async function sendOrder(details) {
+    if (!items.length || pending.current || locked) return;
+    pending.current = true;
+    setOutcome({ status: "sending" });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
     try {
-      const request = await fetch(
-        "https://foody-84852-default-rtdb.firebaseio.com/orders.json",
-        {
-          method: "POST",
-          body: JSON.stringify(orderDetails),
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      console.log(request);
-      if (!request.ok) {
-        throw new Error("An Error has Occured");
+      const result = await requestDelivery({ ...details, mealsData: items }, controller.signal);
+      if (result.status === "confirmed" && result.reference) {
+        resetCart();
+        setDelivery({ fullname: "", phone: "", address: "" });
       }
-    } catch (error) {
-      setErrors(error.message);
+      setOutcome(result);
+    } catch {
+      setOutcome({ status: "unknown" });
+    } finally {
+      clearTimeout(timer);
+      pending.current = false;
     }
-    setTimeout(() => {
-      setorderStatus(
-        "Order Succesfully Received, We will Contact you for Your Delivery"
-      );
-    }, 3000);
+  }
 
-    resetCartitemsHandler();
-
-    setTimeout(() => {
-      setorderStatus("Done!");
-    }, 4000);
-  };
+  if (!items.length) {
+    return (
+      <div className="notice">
+        <h2 ref={message} tabIndex="-1">{reference ? "Order request received" : "Your cart is empty"}</h2>
+        {reference && <p>Reference: {reference}</p>}
+        <button className="primary" onClick={onClose}>Back to menu</button>
+      </div>
+    );
+  }
 
   return (
-    <Fragment>
-      <Modal
-        title="Your Cart Items"
-        AcceptText={hasItems && !isLoading && !showContactForm ? "Order" : ""}
-        onAccept={AcceptCartHandler}
-        onClose={props.onClose}
-      >
-        {isLoading && !errors ? (
-          <Spinner spinnertext={orderStatus} isDone={orderStatus} />
-        ) : (
-          <div
-            style={{
-              overflow: "scroll",
-              maxHeight: "210px",
-              overflowX: "hidden",
-              padding: 5,
-              scrollbarWidth: "thin",
-              scrollbarColor: "var(--link-color)",
-              MozScrollbarColor: "var(--link-color)",
-              borderBottom: "1px solid var(--border-Color)",
-            }}
-          >
-            {ctx.items.map((item) => (
-              <div className={styles.cart_item} key={item.id}>
-                <div className={styles.cart_Image}>
-                  <img src={item.img} width="100%" alt={item.desc} />
-                </div>
-                <div className={styles.Cart_item_desc}>{item.desc}</div>
-                <div className={styles.cart_amount_price}>
-                  <span>Amount: {item.amount}</span>
-                  <span>Tsh {item.price}</span>
-                </div>
-                <i
-                  className={`bx bx-trash trash ${styles["trashIcon"]}`}
-                  onClick={removeCartItemHandler.bind(
-                    null,
-                    item.id,
-                    item.price,
-                    item.amount
-                  )}
-                ></i>
+    <div className="checkout">
+      <section aria-label="Selected meals">
+        {items.map(item => (
+          <div className="cart-row" key={item.id}>
+            <MealImage meal={item} eager />
+            <div>
+              <strong>{item.desc}</strong>
+              <div className="quantity">
+                Qty {item.amount}
+                <button aria-label={"Remove " + item.desc} disabled={locked}
+                  onClick={() => adjust(item, -item.amount)}><Icon name="remove" /></button>
               </div>
-            ))}
-            {errors && (
-              <p
-                style={{
-                  color: "red",
-                  textAlign: "center",
-                  fontWeight: "bold",
-                }}
-              >
-                Opps!: {errors}
-              </p>
-            )}
-            {!hasItems && !errors && (
-              <p style={{ textAlign: "center" }}> No items in Cart</p>
-            )}
-            <div className={styles.cart_Summary}>
-              {errors || !hasItems ? (
-                ""
-              ) : (
-                <div className={styles.total_price}>
-                  <span>Total Price: </span>
-                  <span>Tsh {totalAmount}</span>
-                </div>
-              )}
             </div>
+            <strong>{money(item.price * item.amount)}</strong>
+          </div>
+        ))}
+        <div className="line total">
+          <strong>Total</strong><strong className="price">{money(totalAmount)}</strong>
+        </div>
+      </section>
+      <div>
+        <CheckOut onSubmit={sendOrder} delivery={delivery} setDelivery={setDelivery}
+          locked={locked} status={status} preview={preview} />
+        {status === "refused" && <p role="alert" ref={message} tabIndex="-1">Order declined. Your cart is saved on this page. Check your details and try again.</p>}
+        {status === "unknown" && (
+          <div role="alert" ref={message} tabIndex="-1">
+            <p>No confirmation received. Check with the restaurant before sending again.</p>
+            <button className="secondary" onClick={() => setOutcome({})}>I checked. No order was received.</button>
           </div>
         )}
-
-        {showContactForm && <CheckOut onCheckOut={CheckOuthandler} />}
-      </Modal>
-    </Fragment>
+        {status === "preview" && <p role="status" ref={message} tabIndex="-1">Delivery details checked. No order was sent.</p>}
+      </div>
+    </div>
   );
-};
-
-export default Cart;
+}

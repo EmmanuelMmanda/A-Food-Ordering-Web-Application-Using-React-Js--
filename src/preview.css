@@ -1,0 +1,12 @@
+/* Display the same two meal photos as the approved portfolio art. */
+.photo { position: relative; }
+.photo img[src^="menu-art.webp#"] {
+  position: absolute;
+  width: 394.231%;
+  height: auto;
+  left: -77.564%;
+  top: -195.614%;
+}
+.photo img[src="menu-art.webp#rice"] { top: -419.298%; }
+.cart-row .photo img[src^="menu-art.webp#"] { width: 1094.83%; left: -305.17%; top: -205.17%; }
+.cart-row .photo img[src="menu-art.webp#rice"] { left: -312.07%; top: -426%; }
